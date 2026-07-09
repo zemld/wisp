@@ -1,4 +1,4 @@
-package middlewares
+package server
 
 import (
 	"net/http"
@@ -16,7 +16,7 @@ func (t *Trace) Handle(next http.HandlerFunc) http.HandlerFunc {
 func Handle(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		requestID := getOrCreateRequestIDFromRequest(r)
-		r = r.WithContext(wisp.WithRequestID(r.Context(), requestID))
+		r = r.Clone(wisp.WithRequestID(r.Context(), requestID))
 
 		w.Header().Set(_requestIDHeader, requestID)
 		next(w, r)

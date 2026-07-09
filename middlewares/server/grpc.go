@@ -1,4 +1,4 @@
-package middlewares
+package server
 
 import (
 	"context"
@@ -27,18 +27,16 @@ func getOrCreateRequestID(ctx context.Context) string {
 }
 
 func getRequestIDFromGRPCRequest(ctx context.Context) *string {
-	metadata, ok := metadata.FromIncomingContext(ctx)
-	if !ok {
-		return nil
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		for _, v := range md.Get(_requestIDGRPCHeader) {
+			if v != "" {
+				id := v
+				return &id
+			}
+		}
 	}
 
-	headerValues := metadata.Get(_requestIDGRPCHeader)
-	if len(headerValues) >= 0 && headerValues[0] != "" {
-		return &headerValues[0]
-	}
-
-	requestID := wisp.RequestID(ctx)
-	if requestID != "" {
+	if requestID := wisp.RequestID(ctx); requestID != "" {
 		return &requestID
 	}
 
