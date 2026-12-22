@@ -43,3 +43,34 @@ func TestAccessLog(t *testing.T) {
 		})
 	}
 }
+
+func TestAccessLogHandle(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		handle http.HandlerFunc
+		status int
+	}{
+		{"body commits status", func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte("ok"))
+			w.WriteHeader(http.StatusBadRequest)
+		}, http.StatusOK},
+		{"flush commits status", func(w http.ResponseWriter, _ *http.Request) {
+			w.(http.Flusher).Flush()
+			w.WriteHeader(http.StatusBadRequest)
+		}, http.StatusOK},
+		{"early hints before rejection", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusEarlyHints)
+			w.WriteHeader(http.StatusForbidden)
+		}, http.StatusForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			logger := wisp.NewLogger(slog.New(slog.NewJSONHandler(&buf, nil)))
+			handler := NewAccessLog(logger).Handle(tc.handle)
+			handler(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+			var entry map[string]any
+			require.NoError(t, json.Unmarshal(buf.Bytes(), &entry))
+			require.EqualValues(t, tc.status, entry["status_code"])
+		})
+	}
+}
