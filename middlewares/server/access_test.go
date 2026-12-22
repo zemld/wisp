@@ -17,7 +17,9 @@ func TestAccessLog(t *testing.T) {
 		name   string
 		status int
 	}{
-		{"implicit success", 200}, {"rejected", 403},
+		{"implicit success", 200},
+		{"rejected", 403},
+		{"protocol upgrade", http.StatusSwitchingProtocols},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
