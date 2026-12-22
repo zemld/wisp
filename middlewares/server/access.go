@@ -16,10 +16,6 @@ func NewAccessLog(logger wisp.Logger) *AccessLogger {
 	return &AccessLogger{logger: logger}
 }
 
-func AccessLog(logger wisp.Logger, next http.HandlerFunc) http.HandlerFunc {
-	return NewAccessLog(logger).Handle(next)
-}
-
 func (m *AccessLogger) Handle(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
